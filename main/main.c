@@ -31,8 +31,8 @@ Pin Config.
 
 static const char *ADC_TAG = "BATT_ADC";
 
-RTC_DATA_ATTR int onTime = 0;
-RTC_DATA_ATTR int offTime = 0;
+RTC_DATA_ATTR int onTimeSec = 0;
+RTC_DATA_ATTR int offTimeSec = 0;
 
 int read_batt_voltage(void)
 {
@@ -55,22 +55,28 @@ int read_batt_voltage(void)
     };
     int raw_value = 0;
     int voltage_mv = 0;
-    esp_err_t ret = adc_cali_create_scheme_curve_fitting(&cali_config, &cali_handle);
     ESP_ERROR_CHECK(adc_oneshot_read(adc1_handle, BATT_ADC_CHANNEL, &raw_value));
-    ESP_ERROR_CHECK(adc_cali_raw_to_voltage(cali_handle, raw_value, &voltage_mv));
-    voltage_mv *= 2;
-    ESP_LOGI(ADC_TAG, "GPIO 1 -> Raw: %d | Voltage: %d mV", raw_value, voltage_mv);
+    esp_err_t ret = adc_cali_create_scheme_curve_fitting(&cali_config, &cali_handle);
+    if (ret == ESP_OK) {
+        ESP_ERROR_CHECK(adc_cali_raw_to_voltage(cali_handle, raw_value, &voltage_mv));
+        voltage_mv *= 2;
+        ESP_LOGI(ADC_TAG, "GPIO 1 -> Raw: %d | Voltage: %d mV", raw_value, voltage_mv);
+    } else {
+        ESP_LOGW(ADC_TAG, "Calibration failed, raw value: %d", raw_value);
+    }
+    if (ret == ESP_OK && cali_handle != NULL) {
+        ESP_ERROR_CHECK(adc_cali_delete_scheme_curve_fitting(cali_handle));
+    }
+    ESP_ERROR_CHECK(adc_oneshot_del_unit(adc1_handle));
     return voltage_mv;
 }
 
 int batt_percentage(int voltage_mv)
 {
     int percent_val = (voltage_mv - BATT_MIN_VOLT)*100/(BATT_MAX_VOLT-BATT_MIN_VOLT);
-    if (percent_val < 0) 
-    {
-        //percent_val = 0;
-    } else if (percent_val > 100)
-    {
+    if (percent_val < 0) {
+        percent_val = 0;
+    } else if (percent_val > 100) {
         percent_val = 100;
     }
     return percent_val;
@@ -78,7 +84,6 @@ int batt_percentage(int voltage_mv)
 
 void app_main(void)
 {
-    // Configure output gpio
     gpio_config_t io_conf;
     io_conf.intr_type = GPIO_INTR_DISABLE;
     io_conf.mode = GPIO_MODE_OUTPUT;
@@ -89,5 +94,9 @@ void app_main(void)
 
     int batt_voltage = read_batt_voltage();
     int batt_percent = batt_percentage(batt_voltage);
-    ESP_LOGI(ADC_TAG, "Batt percentage : %d | V : %d", batt_percent, batt_voltage);
+
+    if (batt_percent == 0) {
+        // forever deep sleep.
+    }
+    
 }
