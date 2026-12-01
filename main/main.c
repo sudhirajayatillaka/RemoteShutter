@@ -8,6 +8,7 @@ Pin Config.
 
 */
 
+#include "esp_pm.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "freertos/FreeRTOS.h"
@@ -30,9 +31,10 @@ Pin Config.
 #define BATT_MIN_VOLT 3300
 
 static const char *ADC_TAG = "BATT_ADC";
+static const char *SHTTR_TAG = "SHTTR_TSK";
 
-RTC_DATA_ATTR int onTimeSec = 0;
-RTC_DATA_ATTR int offTimeSec = 0;
+int onTimeMS = 0;
+int offTimeMS = 0;
 
 int read_batt_voltage(void)
 {
@@ -82,8 +84,27 @@ int batt_percentage(int voltage_mv)
     return percent_val;
 }
 
+void shutter_task(void *pvParameters)
+{
+    ESP_LOGI(SHTTR_TAG, "Task started with onTimeMS: %d, offTimeMS: %d", onTimeMS, offTimeMS);
+    while (1) {
+        gpio_set_level(GPIO_OUTPUT_SHUTTER, 1);
+        vTaskDelay(pdMS_TO_TICKS(onTimeMS));
+        gpio_set_level(GPIO_OUTPUT_SHUTTER, 0);
+        vTaskDelay(pdMS_TO_TICKS(offTimeMS));
+    }
+    vTaskDelete(NULL);
+}
+
 void app_main(void)
 {
+    esp_pm_config_t pm_config = {
+        .max_freq_mhz = 160,
+        .min_freq_mhz = 40,
+        .light_sleep_enable = true
+    };
+    ESP_ERROR_CHECK(esp_pm_configure(&pm_config));
+    
     gpio_config_t io_conf;
     io_conf.intr_type = GPIO_INTR_DISABLE;
     io_conf.mode = GPIO_MODE_OUTPUT;
