@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Device Scanning Popup (Dark) — ShutterLink BLE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ac1ff0e06ab2bb0c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C2410C',
+        'success': '#15803D',
+        'light-primary': '#9B2F00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C2410C',
+        'light-on-primary-container': '#FFECE7',
+        'light-secondary': '#006D30',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#92F5A4',
+        'light-on-secondary-container': '#007233',
+        'light-tertiary': '#0051AF',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#0069DE',
+        'light-on-tertiary-container': '#ECF0FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F2',
+        'light-on-background': '#1E1B17',
+        'light-surface': '#FFF8F2',
+        'light-surface-dim': '#E0D9D2',
+        'light-surface-bright': '#FFF8F2',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FAF2EB',
+        'light-surface-container': '#F4EDE6',
+        'light-surface-container-high': '#EEE7E0',
+        'light-surface-container-highest': '#E8E1DB',
+        'light-on-surface': '#1E1B17',
+        'light-surface-variant': '#FFDBD0',
+        'light-on-surface-variant': '#59413A',
+        'light-outline': '#8D7168',
+        'light-outline-variant': '#E1BFB5',
+        'light-inverse-surface': '#33302C',
+        'light-inverse-on-surface': '#F7EFE9',
+        'light-inverse-primary': '#FFB59D',
+        'dark-primary': '#FFB59D',
+        'dark-on-primary': '#5D1800',
+        'dark-primary-container': '#C2410C',
+        'dark-on-primary-container': '#FFECE7',
+        'dark-secondary': '#79DB8D',
+        'dark-on-secondary': '#003916',
+        'dark-secondary-container': '#007635',
+        'dark-on-secondary-container': '#97FAA8',
+        'dark-tertiary': '#ADC6FF',
+        'dark-on-tertiary': '#002E69',
+        'dark-tertiary-container': '#0069DE',
+        'dark-on-tertiary-container': '#ECF0FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15130F',
+        'dark-on-background': '#E8E1DB',
+        'dark-surface': '#15130F',
+        'dark-surface-dim': '#15130F',
+        'dark-surface-bright': '#3C3934',
+        'dark-surface-container-lowest': '#100E0A',
+        'dark-surface-container-low': '#1E1B17',
+        'dark-surface-container': '#221F1B',
+        'dark-surface-container-high': '#2D2A25',
+        'dark-surface-container-highest': '#383430',
+        'dark-on-surface': '#E8E1DB',
+        'dark-surface-variant': '#59413A',
+        'dark-on-surface-variant': '#E1BFB5',
+        'dark-outline': '#A88A81',
+        'dark-outline-variant': '#59413A',
+        'dark-inverse-surface': '#E8E1DB',
+        'dark-inverse-on-surface': '#33302C',
+        'dark-inverse-primary': '#AC3400',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Domine"', 'sans-serif'],
+        'headline': ['"Domine"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Outfit"', 'sans-serif'],
+        'label': ['"Outfit"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Domine:wght@600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <!-- Underlying Dark Shutter Control Context (dimmed by the modal scrim) -->
+  <div class="relative min-h-screen w-full max-w-md mx-auto bg-dark-surface flex flex-col gap-gutter-lg p-page-margin pb-gutter-xl" aria-hidden="true">
+    <header class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+      <div class="flex flex-col">
+        <span class="font-headline text-headline-lg-mobile text-dark-on-surface">ShutterLink</span>
+        <span class="font-body text-body-sm text-dark-on-surface-variant">BLE Camera Shutter Remote</span>
+      </div>
+      <div class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface">
+        <span class="material-symbols-outlined text-[18px] text-dark-primary">bluetooth_searching</span>
+        <span class="font-label text-label-md text-dark-on-surface">Scanning...</span>
+      </div>
+    </header>
+
+    <section class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-dark-secondary"></span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-md text-dark-on-surface">Searching BLE</span>
+          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">3 devices found</span>
+        </div>
+      </div>
+      <span class="px-3 py-1.5 rounded-sm bg-dark-surface-container-highest text-dark-on-surface font-label text-label-sm">Devices</span>
+    </section>
+
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="grid grid-cols-3 gap-gutter-sm">
+        <div class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface">
+          <span class="material-symbols-outlined text-[24px]">camera</span>
+          <span class="font-label text-label-lg">ON</span>
+        </div>
+        <div class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md bg-dark-primary border border-dark-primary text-dark-on-primary">
+          <span class="material-symbols-outlined text-[24px]">power_settings_new</span>
+          <span class="font-label text-label-lg">OFF</span>
+        </div>
+        <div class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface">
+          <span class="material-symbols-outlined text-[24px]">timer</span>
+          <span class="font-label text-label-lg">TIMER</span>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span class="font-title text-title-lg text-dark-on-surface">Timer Configuration</span>
+          <span class="rounded-sm bg-dark-surface-container-high border border-dark-outline-variant px-3 py-1.5 font-label text-label-md text-dark-on-surface">sec</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-3 font-mono text-mono-lg text-dark-on-surface">2.5</div>
+          <div class="rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-3 font-mono text-mono-lg text-dark-on-surface">5.0</div>
+        </div>
+        <div class="w-full py-3.5 rounded-md bg-dark-primary text-dark-on-primary text-center font-label text-label-lg">Send Timing via BLE</div>
+      </div>
+    </div>
+
+    <!-- Centered Scrim + Dark BLE Device Scanning Popup -->
+    <div class="fixed inset-0 z-20 bg-dark-surface-container-lowest/75 flex items-center justify-center p-page-margin">
+      <section role="dialog" aria-modal="true" aria-labelledby="ble-popup-title" aria-describedby="ble-popup-desc" data-component-id="modal-ble-scanner-dark" data-component-type="modal" data-component-variant="standard" class="w-full max-w-sm rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg text-dark-on-surface shadow-xl flex flex-col gap-gutter-md">
+        <!-- Popup Header -->
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-1">
+            <h1 id="ble-popup-title" class="font-title text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Select BLE Device</h1>
+            <p id="ble-popup-desc" class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Tap a nearby camera shutter remote to connect.</p>
+          </div>
+          <button type="button" data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant hover:bg-dark-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </header>
+
+        <!-- Active Scan Status Pill -->
+        <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-dark-primary shrink-0" aria-hidden="true">bluetooth_searching</span>
+            <span id="scan-status-text" class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Scanning BLE...</span>
+          </div>
+          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">3 found</span>
+        </div>
+
+        <!-- Discovered BLE Devices List -->
+        <div id="ble-device-list" class="flex flex-col gap-gutter-sm">
+          <!-- Device 1: Connected / Selected -->
+          <button type="button" data-device-name="ShutterPro-04" data-component-id="card-device-selected-dark" data-component-type="card" data-component-variant="interactive" class="ble-row w-full text-left rounded-md bg-dark-surface-variant border border-dark-primary p-3 flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-dark-primary shrink-0" aria-hidden="true">bluetooth_connected</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">ShutterPro-04</span>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">F4:12:FA:88:19:02</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0">
+              <span class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">Connected</span>
+              <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">-54 dBm</span>
+            </div>
+          </button>
+
+          <!-- Device 2 -->
+          <button type="button" data-device-name="Nikon-ML-L7-02" data-component-id="card-device-idle-dark" data-component-type="card" data-component-variant="interactive" class="ble-row w-full text-left rounded-md bg-dark-surface-container border border-dark-outline-variant p-3 flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant shrink-0" aria-hidden="true">bluetooth</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Nikon-ML-L7-02</span>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">A8:41:0C:39:D1:7B</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Connect</span>
+              <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">-67 dBm</span>
+            </div>
+          </button>
+
+          <!-- Device 3 -->
+          <button type="button" data-device-name="Sony-RMT-P1BT" data-component-id="card-device-idle-dark" data-component-type="card" data-component-variant="interactive" class="ble-row w-full text-left rounded-md bg-dark-surface-container border border-dark-outline-variant p-3 flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant shrink-0" aria-hidden="true">bluetooth</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Sony-RMT-P1BT</span>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">C0:95:6E:11:4A:8E</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Connect</span>
+              <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">-79 dBm</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Popup Footer Actions -->
+        <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
+          <button type="button" class="px-gutter-md py-2.5 rounded-md bg-dark-surface-container-high text-dark-on-surface font-label text-label-lg hover:bg-dark-surface-container-highest">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button id="rescan-btn" type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2.5 rounded-md bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span data-design-text-token="label-lg">Scan Again</span>
+          </button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const rows = document.querySelectorAll('.ble-row');
+      const scanStatusText = document.getElementById('scan-status-text');
+      const rescanBtn = document.getElementById('rescan-btn');
+
+      rows.forEach(row => {
+        row.addEventListener('click', () => {
+          rows.forEach(r => {
+            r.classList.remove('bg-dark-surface-variant', 'border-dark-primary');
+            r.classList.add('bg-dark-surface-container', 'border-dark-outline-variant');
+            const badge = r.querySelector('[data-design-text-token="label-sm"]');
+            if (badge) {
+              badge.textContent = 'Connect';
+              badge.classList.remove('text-dark-primary');
+              badge.classList.add('text-dark-on-surface-variant');
+            }
+          });
+          row.classList.remove('bg-dark-surface-container', 'border-dark-outline-variant');
+          row.classList.add('bg-dark-surface-variant', 'border-dark-primary');
+          const badge = row.querySelector('[data-design-text-token="label-sm"]');
+          if (badge) {
+            badge.textContent = 'Connected';
+            badge.classList.remove('text-dark-on-surface-variant');
+            badge.classList.add('text-dark-primary');
+          }
+          scanStatusText.textContent = `Connected: ${row.dataset.deviceName}`;
+        });
+      });
+
+      if (rescanBtn) {
+        rescanBtn.addEventListener('click', () => {
+          scanStatusText.textContent = 'Scanning BLE...';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

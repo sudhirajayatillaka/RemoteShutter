@@ -1,0 +1,6 @@
+{
+  "name": "ShutterLink",
+  "description": "BLE camera shutter remote for controlling ON, OFF, and interval timer durations over Bluetooth Low Energy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
