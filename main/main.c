@@ -44,9 +44,6 @@ Pin Config.
 static const char *ADC_TAG = "BATT_ADC";
 static const char *SHTTR_TAG = "SHTTR_TSK";
 
-int onTimeMS = 0;
-int offTimeMS = 0;
-
 int read_batt_voltage(void)
 {
     adc_oneshot_unit_handle_t adc1_handle;
@@ -101,6 +98,36 @@ static uint8_t batt_level_chr_val = 0;
 static uint16_t batt_level_chr_val_handle;
 static const ble_uuid16_t batt_level_chr_uuid = BLE_UUID16_INIT(0x2A19);
 
+/* shutter timer service */
+static const ble_uuid128_t shttr_timer_svc_uuid = BLE_UUID128_INIT(0xf0, 0x1d, 0x81, 0xe9,
+                                                                   0x87, 0x6c, 0x6b, 0xa7,
+                                                                   0x87, 0x49, 0xd0, 0x3a,
+                                                                   0x5a, 0x01, 0x17, 0xb7);
+static int shttr_onTimeMS_val = 0;
+static uint16_t shttr_onTimeMS_val_handle;
+static const ble_uuid128_t shttr_onTimeMS_chr_uuid = BLE_UUID128_INIT(0xf6, 0xb7, 0x73, 0x50,
+                                                                      0x30, 0x79, 0x53, 0x86,
+                                                                      0xc0, 0x4e, 0x86, 0xf3,
+                                                                      0xf6, 0x19, 0xc0, 0xf5);
+static int shttr_offTimeMS_val = 0;
+static uint16_t shttr_offTimeMS_val_handle;
+static const ble_uuid128_t shttr_offTimeMS_chr_uuid = BLE_UUID128_INIT(0xa7, 0x71, 0x39, 0xb4,
+                                                                      0xb5, 0xdb, 0x0a, 0x9a,
+                                                                      0x94, 0x48, 0xb8, 0x89,
+                                                                      0x5e, 0xb9, 0x89, 0x5e);
+
+/* shutter mode service */
+static const ble_uuid128_t shttr_mode_svc_uuid = BLE_UUID128_INIT(0x2a, 0x5a, 0x22, 0x1f,
+                                                                   0x2a, 0x87, 0x24, 0x80,
+                                                                   0xe2, 0x41, 0x27, 0x5e,
+                                                                   0x44, 0x6f, 0xcb, 0x5f);
+static uint8_t shttr_mode_val = 0;
+static uint16_t shttr_mode_val_handle;
+static const ble_uuid128_t shttr_mode_chr_uuid = BLE_UUID128_INIT(0x10, 0x08, 0x6c, 0xb2,
+                                                                  0xf4, 0xd0, 0x86, 0x88,
+                                                                  0x97, 0x45, 0x5b, 0xea,
+                                                                  0x03, 0x16, 0x49, 0x64);
+
 static int batt_level_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg) 
 {
     int rc;
@@ -109,6 +136,97 @@ static int batt_level_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, 
         batt_level_chr_val = batt_percentage(read_batt_voltage());
         rc = os_mbuf_append(ctxt->om, &batt_level_chr_val, sizeof(batt_level_chr_val));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    default:
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+}
+
+static int shttr_onTimeMS_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg) 
+{
+    int rc;
+    switch (ctxt->op) {
+    case BLE_GATT_ACCESS_OP_READ_CHR:
+        rc = os_mbuf_append(ctxt->om, &shttr_onTimeMS_val, sizeof(shttr_onTimeMS_val));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    case BLE_GATT_ACCESS_OP_WRITE_CHR:
+        if (ctxt->om->om_len != sizeof(shttr_onTimeMS_val)) {
+            return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+        }
+        memcpy(&shttr_onTimeMS_val, ctxt->om->om_data, sizeof(shttr_onTimeMS_val));
+        ESP_LOGI(SHTTR_TAG, "onTimeMS set to: %d", shttr_onTimeMS_val);
+        return 0;
+    default:
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+}
+
+static int shttr_offTimeMS_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg) 
+{
+    int rc;
+    switch (ctxt->op) {
+    case BLE_GATT_ACCESS_OP_READ_CHR:
+        rc = os_mbuf_append(ctxt->om, &shttr_offTimeMS_val, sizeof(shttr_offTimeMS_val));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    case BLE_GATT_ACCESS_OP_WRITE_CHR:
+        if (ctxt->om->om_len != sizeof(shttr_offTimeMS_val)) {
+            return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+        }
+        memcpy(&shttr_offTimeMS_val, ctxt->om->om_data, sizeof(shttr_offTimeMS_val));
+        ESP_LOGI(SHTTR_TAG, "offTimeMS set to: %d", shttr_offTimeMS_val);
+        return 0;
+    default:
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+}
+
+static TaskHandle_t shutter_task_handle = NULL;
+void shutter_task(void *pvParameters)
+{
+    ESP_LOGI(SHTTR_TAG, "Task started with onTimeMS: %d, offTimeMS: %d", shttr_onTimeMS_val, shttr_offTimeMS_val);
+    while (1) {
+        gpio_set_level(GPIO_OUTPUT_SHUTTER, 1);
+        if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(shttr_onTimeMS_val)) > 0) {
+            break;
+        }
+        gpio_set_level(GPIO_OUTPUT_SHUTTER, 0);
+        if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(shttr_offTimeMS_val)) > 0) {
+            break;
+        }
+    }
+    gpio_set_level(GPIO_OUTPUT_SHUTTER, 0);
+    shutter_task_handle = NULL;
+    vTaskDelete(NULL);
+}
+
+static int shttr_mode_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg) 
+{
+    int rc;
+    switch (ctxt->op) {
+    case BLE_GATT_ACCESS_OP_READ_CHR:
+        rc = os_mbuf_append(ctxt->om, &shttr_mode_val, sizeof(shttr_mode_val));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    case BLE_GATT_ACCESS_OP_WRITE_CHR:
+        if (ctxt->om->om_len != sizeof(shttr_mode_val)) {
+            return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+        }
+        memcpy(&shttr_mode_val, ctxt->om->om_data, sizeof(shttr_mode_val));
+        ESP_LOGI(SHTTR_TAG, "mode set to: %d", shttr_mode_val);
+        if (shttr_mode_val == 1 && shutter_task_handle == NULL) {
+            xTaskCreate(shutter_task, "shutter_task", 2048, NULL, 5, &shutter_task_handle);
+        } else if (shttr_mode_val == 0) {
+            if (shutter_task_handle != NULL) {
+                xTaskNotifyGive(shutter_task_handle);
+                ESP_LOGI(SHTTR_TAG, "Shutter task stopped");
+            }
+            gpio_set_level(GPIO_OUTPUT_SHUTTER, 0);
+        } else if (shttr_mode_val == 2) {
+            if (shutter_task_handle != NULL) {
+                xTaskNotifyGive(shutter_task_handle);
+                ESP_LOGI(SHTTR_TAG, "Shutter task stopped");
+            }
+            gpio_set_level(GPIO_OUTPUT_SHUTTER, 1);
+        }
+        return 0;
     default:
         return BLE_ATT_ERR_UNLIKELY;
     }
@@ -128,6 +246,36 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             } },
     },
 
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = &shttr_timer_svc_uuid.u,
+        .characteristics = (struct ble_gatt_chr_def[]) { {
+                .uuid = &shttr_onTimeMS_chr_uuid.u,
+                .access_cb = shttr_onTimeMS_chr_access_cb,
+                .val_handle = &shttr_onTimeMS_val_handle,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            }, {
+                .uuid = &shttr_offTimeMS_chr_uuid.u,
+                .access_cb = shttr_offTimeMS_chr_access_cb,
+                .val_handle = &shttr_offTimeMS_val_handle,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            }, {
+                0, /* No more characteristics in this service. */
+            } },
+    },
+
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = &shttr_mode_svc_uuid.u,
+        .characteristics = (struct ble_gatt_chr_def[]) { {
+                .uuid = &shttr_mode_chr_uuid.u,
+                .access_cb = shttr_mode_chr_access_cb,
+                .val_handle = &shttr_mode_val_handle,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            }, {
+                0, /* No more characteristics in this service. */
+            } },
+    },
     {
         0, /* No more services. */
     },
@@ -222,18 +370,6 @@ static void on_ble_sync(void)
 static void on_ble_reset(int reason)
 {
     ESP_LOGE("BLE", "Resetting; reason=%d", reason);
-}
-
-void shutter_task(void *pvParameters)
-{
-    ESP_LOGI(SHTTR_TAG, "Task started with onTimeMS: %d, offTimeMS: %d", onTimeMS, offTimeMS);
-    while (1) {
-        gpio_set_level(GPIO_OUTPUT_SHUTTER, 1);
-        vTaskDelay(pdMS_TO_TICKS(onTimeMS));
-        gpio_set_level(GPIO_OUTPUT_SHUTTER, 0);
-        vTaskDelay(pdMS_TO_TICKS(offTimeMS));
-    }
-    vTaskDelete(NULL);
 }
 
 static void nimble_host_task(void *param)
