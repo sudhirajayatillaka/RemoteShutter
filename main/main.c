@@ -11,6 +11,7 @@ Pin Config.
 #include "esp_pm.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -19,7 +20,17 @@ Pin Config.
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
+#include "host/ble_hs.h"
+#include "host/ble_uuid.h"
+#include "host/util/util.h"
+#include "nimble/ble.h"
+#include "nimble/nimble_port.h"
+#include "nimble/nimble_port_freertos.h"
+#include "services/gatt/ble_svc_gatt.h"
+#include "services/gap/ble_svc_gap.h"
+#include "nvs_flash.h"
 
+#define DEVICE_NAME "RemoteShutter"
 #define GPIO_OUTPUT_FOCUS 20
 #define GPIO_OUTPUT_SHUTTER 21
 #define GPIO_OUTPUT_PIN_SEL  ((1ULL<<GPIO_OUTPUT_FOCUS) | (1ULL<<GPIO_OUTPUT_SHUTTER))
@@ -84,6 +95,135 @@ int batt_percentage(int voltage_mv)
     return percent_val;
 }
 
+/* battery level service */
+static const ble_uuid16_t batt_level_svc_uuid = BLE_UUID16_INIT(0x180F);
+static uint8_t batt_level_chr_val = 0;
+static uint16_t batt_level_chr_val_handle;
+static const ble_uuid16_t batt_level_chr_uuid = BLE_UUID16_INIT(0x2A19);
+
+static int batt_level_chr_access_cb(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg) 
+{
+    int rc;
+    switch (ctxt->op) {
+    case BLE_GATT_ACCESS_OP_READ_CHR:
+        batt_level_chr_val = batt_percentage(read_batt_voltage());
+        rc = os_mbuf_append(ctxt->om, &batt_level_chr_val, sizeof(batt_level_chr_val));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    default:
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+}
+
+static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = &batt_level_svc_uuid.u,
+        .characteristics = (struct ble_gatt_chr_def[]) { {
+                .uuid = &batt_level_chr_uuid.u,
+                .access_cb = batt_level_chr_access_cb,
+                .val_handle = &batt_level_chr_val_handle,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+            }, {
+                0, /* No more characteristics in this service. */
+            } },
+    },
+
+    {
+        0, /* No more services. */
+    },
+};
+
+static int gap_event_cb(struct ble_gap_event *event, void *arg)
+{
+    switch (event->type) {
+    case BLE_GAP_EVENT_CONNECT:
+        if (event->connect.status == 0) {
+            ESP_LOGI("BLE", "Connected");
+        } else {
+            ble_gap_adv_start(
+                BLE_ADDR_PUBLIC,
+                NULL,
+                BLE_HS_FOREVER,
+                &(struct ble_gap_adv_params){
+                    .conn_mode = BLE_GAP_CONN_MODE_UND,
+                    .disc_mode = BLE_GAP_DISC_MODE_GEN,
+                },
+                gap_event_cb,
+                NULL);
+        }
+        break;
+
+    case BLE_GAP_EVENT_DISCONNECT:
+        ESP_LOGI("BLE", "Disconnected");
+        ble_gap_adv_start(
+            BLE_OWN_ADDR_PUBLIC,
+            NULL,
+            BLE_HS_FOREVER,
+            &(struct ble_gap_adv_params){
+                .conn_mode = BLE_GAP_CONN_MODE_UND,
+                .disc_mode = BLE_GAP_DISC_MODE_GEN,
+            },
+            gap_event_cb,
+            NULL);
+        break;
+
+    default:
+        break;
+    }
+
+    return 0;
+}
+
+static void on_ble_sync(void)
+{
+    int rc;
+    uint8_t own_addr_type;
+
+    rc = ble_hs_id_infer_auto(0, &own_addr_type);
+    if (rc != 0) {
+        ESP_LOGE("BLE", "Failed to determine address: %d", rc);
+        return;
+    }
+
+    struct ble_hs_adv_fields fields = {0};
+
+    fields.flags =
+        BLE_HS_ADV_F_DISC_GEN |
+        BLE_HS_ADV_F_BREDR_UNSUP;
+
+    fields.name = (uint8_t *)DEVICE_NAME;
+    fields.name_len = strlen(DEVICE_NAME);
+    fields.name_is_complete = 1;
+
+    rc = ble_gap_adv_set_fields(&fields);
+    if (rc != 0) {
+        ESP_LOGE("BLE", "Failed to set advertising fields: %d", rc);
+        return;
+    }
+
+    struct ble_gap_adv_params adv_params = {
+        .conn_mode = BLE_GAP_CONN_MODE_UND,
+        .disc_mode = BLE_GAP_DISC_MODE_GEN,
+    };
+
+    rc = ble_gap_adv_start(
+        own_addr_type,
+        NULL,
+        BLE_HS_FOREVER,
+        &adv_params,
+        gap_event_cb,
+        NULL);
+
+    if (rc != 0) {
+        ESP_LOGE("BLE", "Failed to start advertising: %d", rc);
+    }
+}
+
+static void on_ble_reset(int reason)
+{
+    ESP_LOGE("BLE", "Resetting; reason=%d", reason);
+}
+
 void shutter_task(void *pvParameters)
 {
     ESP_LOGI(SHTTR_TAG, "Task started with onTimeMS: %d, offTimeMS: %d", onTimeMS, offTimeMS);
@@ -96,6 +236,15 @@ void shutter_task(void *pvParameters)
     vTaskDelete(NULL);
 }
 
+static void nimble_host_task(void *param)
+{
+    ESP_LOGI("BLE", "NimBLE host task started");
+
+    nimble_port_run(); /* Blocks while the NimBLE host runs */
+
+    nimble_port_freertos_deinit();
+}
+
 void app_main(void)
 {
     esp_pm_config_t pm_config = {
@@ -104,7 +253,7 @@ void app_main(void)
         .light_sleep_enable = true
     };
     ESP_ERROR_CHECK(esp_pm_configure(&pm_config));
-    
+
     gpio_config_t io_conf;
     io_conf.intr_type = GPIO_INTR_DISABLE;
     io_conf.mode = GPIO_MODE_OUTPUT;
@@ -119,5 +268,24 @@ void app_main(void)
     if (batt_percent == 0) {
         // forever deep sleep.
     }
-    
+
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
+        ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
+
+    nimble_port_init();
+    ble_svc_gatt_init();
+    ble_svc_gap_init();
+    ble_svc_gap_device_name_set(DEVICE_NAME);
+    ble_gatts_count_cfg(gatt_svr_svcs);
+    ble_gatts_add_svcs(gatt_svr_svcs);
+
+    ble_hs_cfg.sync_cb = on_ble_sync;
+    ble_hs_cfg.reset_cb = on_ble_reset;
+
+    nimble_port_freertos_init(nimble_host_task);
 }

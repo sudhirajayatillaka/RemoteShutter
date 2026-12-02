@@ -34,5 +34,5 @@
     "OPENOCD_USB_ADAPTER_LOCATION": "1-13",
     "IDF_TARGET": "esp32c3"
   },
-  "idf.flashType": "JTAG"
+  "idf.flashType": "UART"
 }
