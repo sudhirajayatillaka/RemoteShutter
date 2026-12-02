@@ -1,6 +1,6 @@
-# ShutterLink
+# Remote Shutter
 
-ShutterLink is a Bluetooth Low Energy camera shutter remote consisting of ESP32-C3 firmware and an Android control app.
+Remote Shutter is a Bluetooth Low Energy camera shutter remote consisting of ESP32-C3 firmware and an Android control app.
 
 The ESP32-C3 exposes a BLE GATT interface that controls a camera's autofocus and shutter outputs. The Android app scans for the remote, connects to it, selects shutter behavior, and configures ON/OFF timing cycles.
 
@@ -13,6 +13,12 @@ The ESP32-C3 exposes a BLE GATT interface that controls a camera's autofocus and
 - Timing values remembered in Android DataStore
 - Seconds, milliseconds, and minutes supported in the app
 - ESP32-C3 deep-light-power configuration and NimBLE GATT server
+
+## App screenshots
+
+| Main control screen | BLE device scanner |
+|---|---|
+| ![Remote shutter main control screen](images/app_main.jpeg) | ![Remote shutter BLE device scanner](images/app_scan.jpeg) |
 
 ## Repository layout
 
@@ -130,7 +136,7 @@ android_app/app/build/outputs/apk/debug/app-debug.apk
 ## Usage
 
 1. Flash the ESP32-C3 firmware and power on the remote.
-2. Install and open ShutterLink on an Android device.
+2. Install and open the Android app on an Android device.
 3. Enable Bluetooth and grant the requested BLE permissions.
 4. Open the device picker and wait for **RemoteShutter** to appear.
 5. Connect to the remote.
